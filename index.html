@@ -636,7 +636,8 @@
     font-size: 14px; font-weight: 600;
     color: var(--gold);
     z-index: 300; transition: transform .3s, opacity .3s;
-    opacity: 0; pointer-events: none; white-space: nowrap;
+    opacity: 0; pointer-events: none; white-space: normal; text-align: center;
+    width: max-content; max-width: 92vw;
   }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -660,6 +661,56 @@
   .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
   .empty-state .msg { font-weight: 600; }
   .empty-state .sub { font-size: 12px; margin-top: 6px; }
+
+  .aula-dot.mista { background: linear-gradient(135deg, #F5C518 50%, #58C4E0 50%); }
+  .aula-edit-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 8px;
+    padding: 6px 8px; font-size: 13px; cursor: pointer; flex-shrink: 0;
+  }
+  .aula-periodo-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    color: var(--gold); background: rgba(245,197,24,.1);
+    border: 1px solid rgba(245,197,24,.25); border-radius: 20px;
+    padding: 1px 8px; margin-top: 4px;
+  }
+  .aula-periodo-tag.locked { color: var(--text-muted); background: var(--dark3); border-color: var(--border); }
+
+  /* ── PERÍODOS AVALIATIVOS ── */
+  .periodo-card {
+    margin: 0 16px 10px; padding: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); cursor: pointer;
+  }
+  .periodo-card:hover, .periodo-card:active { border-color: var(--gold); }
+  .periodo-card.encerrado { opacity: .85; }
+  .periodo-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .periodo-nome { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; }
+  .periodo-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .turma-tag {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: .5px;
+    background: rgba(245,197,24,.15); color: var(--gold); border: 1px solid rgba(245,197,24,.25);
+  }
+  .turma-tag.turma-kids { background: rgba(88,196,224,.15); color: #58C4E0; border-color: rgba(88,196,224,.3); }
+  .turma-tag.turma-mista { background: linear-gradient(90deg, rgba(245,197,24,.18), rgba(88,196,224,.18)); color: var(--text); border-color: var(--border); }
+  .status-tag {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .status-tag.andamento { background: rgba(34,170,85,.2); color: var(--green); border: 1px solid rgba(34,170,85,.3); }
+  .status-tag.encerrado { background: var(--dark4); color: var(--text-muted); border: 1px solid var(--border); }
+  .per-head {
+    display: flex; justify-content: space-between; padding: 8px 16px;
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1px; background: var(--dark3);
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .per-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .per-count { text-align: right; min-width: 44px; }
+  .per-num { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800; color: var(--gold); line-height: 1; }
+  .per-num.low { color: var(--red); }
+  .per-pct { font-size: 11px; color: var(--text-muted); }
 
   .notice {
     margin: 16px; padding: 12px 14px;
@@ -734,6 +785,14 @@
       </div>
       <span class="arrow">›</span>
     </button>
+    <button class="menu-btn" onclick="showScreen('periodos')">
+      <div class="icon">🏆</div>
+      <div class="text-block">
+        <div class="title">Períodos Avaliativos</div>
+        <div class="sub">Ciclos de avaliação e frequência</div>
+      </div>
+      <span class="arrow">›</span>
+    </button>
   </div>
 </div>
 
@@ -764,6 +823,10 @@
           <button class="toggle-btn" id="aulaTurmaKids" onclick="setAulaTurma('Kids')">Kids</button>
           <button class="toggle-btn" id="aulaTurmaMista" onclick="setAulaTurma('Mista')">Mista</button>
         </div>
+      </div>
+      <div class="form-group">
+        <label>Período avaliativo (opcional)</label>
+        <select id="aulaPeriodo"><option value="">Nenhum</option></select>
       </div>
       <button class="btn btn-primary" onclick="cadastrarAula()">+ Adicionar Aula</button>
     </div>
@@ -855,12 +918,52 @@
   </div>
 </div>
 
+<!-- ══ SCREEN: PERÍODOS ══ -->
+<div class="screen" id="screen-periodos">
+  <div id="periodosList"></div>
+  <div style="padding:16px;border-top:1px solid var(--border)">
+    <button class="btn btn-primary" onclick="showScreen('periodo-form')">+ Novo Período Avaliativo</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN: PERÍODO FORM ══ -->
+<div class="screen" id="screen-periodo-form">
+  <div class="form-body">
+    <div class="form-group">
+      <label>Data de início</label>
+      <input type="date" id="periodoInicio">
+    </div>
+    <div class="form-group">
+      <label>Turma</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="periodoTurmaAdulto" onclick="setPeriodoTurma('Adulto')">Adulto</button>
+        <button class="toggle-btn" id="periodoTurmaKids" onclick="setPeriodoTurma('Kids')">Kids</button>
+        <button class="toggle-btn" id="periodoTurmaMista" onclick="setPeriodoTurma('Mista')">Mista</button>
+      </div>
+    </div>
+    <div class="notice" style="margin:0">Só é possível ter um período em andamento por turma. Para vincular aulas, selecione o período ao cadastrá-las em <strong>Cadastrar Aula</strong>.</div>
+    <button class="btn btn-primary" onclick="salvarPeriodo()">Iniciar Período</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN: PERÍODO DETAIL ══ -->
+<div class="screen" id="screen-periodo-detail">
+  <div class="student-header" id="periodoHeader"></div>
+  <div id="periodoResumo"></div>
+  <div class="section-title">Frequência dos alunos</div>
+  <div class="filter-pills" id="periodoOrdem"></div>
+  <div id="periodoAlunos"></div>
+  <div class="section-title">Aulas vinculadas</div>
+  <div id="periodoAulas"></div>
+  <div class="action-row" id="periodoActions"></div>
+</div>
+
 <script>
 // ══════════════════════════════════════════
 // DATA LAYER — IndexedDB
 // ══════════════════════════════════════════
 let db;
-const DB_NAME = 'fenix_jj', DB_VER = 1;
+const DB_NAME = 'fenix_jj', DB_VER = 2;
 
 function initDB() {
   return new Promise((res, rej) => {
@@ -870,11 +973,100 @@ function initDB() {
       if (!d.objectStoreNames.contains('alunos')) d.createObjectStore('alunos', {keyPath:'id',autoIncrement:true});
       if (!d.objectStoreNames.contains('aulas')) d.createObjectStore('aulas', {keyPath:'id',autoIncrement:true});
       if (!d.objectStoreNames.contains('presencas')) d.createObjectStore('presencas', {keyPath:'id',autoIncrement:true});
+      // v2: períodos avaliativos (aulas ganham o campo opcional periodo_id; aulas antigas seguem válidas sem ele)
+      if (!d.objectStoreNames.contains('periodos')) d.createObjectStore('periodos', {keyPath:'id',autoIncrement:true});
     };
     req.onsuccess = e => { db = e.target.result; res(); };
     req.onerror = rej;
   });
 }
+
+// ══════════════════════════════════════════
+// REGRAS DE NEGÓCIO — PERÍODOS AVALIATIVOS (funções puras, cobertas por tests/periodos.test.js)
+// ══════════════════════════════════════════
+// <PERIODOS-LOGIC>
+const TURMAS = ['Adulto', 'Kids', 'Mista'];
+const LIMIAR_BAIXA_FREQ = 50; // % abaixo do qual a frequência é sinalizada
+
+// Aula Mista vale para Adulto e Kids
+function aulaAplica(aula, turma) { return aula.turma === turma || aula.turma === 'Mista'; }
+// Alunos aptos a participar das aulas de um período/aula da turma informada
+function alunosElegiveis(turma, alunos) { return turma === 'Mista' ? alunos : alunos.filter(a => a.turma === turma); }
+
+function dataIsoValida(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+function fmtData(s) { const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; }
+function nomePeriodo(p) { return `Período ${p.turma} ${fmtData(p.data_inicio)}`; }
+
+function validarNovoPeriodo(periodos, dados) {
+  const { turma, data_inicio } = dados;
+  if (!TURMAS.includes(turma)) return { ok: false, erro: 'Selecione uma turma válida.' };
+  if (!dataIsoValida(data_inicio)) return { ok: false, erro: 'Informe uma data de início válida.' };
+  const mesma = periodos.filter(p => p.turma === turma);
+  if (mesma.some(p => p.status === 'andamento'))
+    return { ok: false, erro: `Já existe um período em andamento para a turma ${turma}. Encerre-o antes de iniciar outro.` };
+  if (mesma.some(p => p.data_inicio === data_inicio))
+    return { ok: false, erro: `Já existe um período da turma ${turma} iniciado em ${fmtData(data_inicio)}.` };
+  const conflito = mesma.find(p => p.status === 'encerrado' && data_inicio < p.data_fim);
+  if (conflito)
+    return { ok: false, erro: `A data de início conflita com o período da turma ${turma} encerrado em ${fmtData(conflito.data_fim)}.` };
+  return { ok: true };
+}
+
+function criarPeriodo(dados, hoje) {
+  return { turma: dados.turma, data_inicio: dados.data_inicio, data_fim: null, status: 'andamento', criado_em: hoje };
+}
+
+function encerrarPeriodo(periodo, hoje) {
+  if (!periodo || periodo.status !== 'andamento') return { ok: false, erro: 'Este período já foi encerrado.' };
+  const data_fim = hoje < periodo.data_inicio ? periodo.data_inicio : hoje;
+  return { ok: true, periodo: { ...periodo, status: 'encerrado', data_fim } };
+}
+
+// periodo pode ser null (vínculo opcional)
+function validarVinculo(periodo, aula) {
+  if (!periodo) return { ok: true };
+  if (periodo.status !== 'andamento') return { ok: false, erro: 'Este período já foi encerrado e não aceita novas aulas.' };
+  if (periodo.turma !== aula.turma)
+    return { ok: false, erro: `Período da turma ${periodo.turma} não é compatível com aula ${aula.turma}.` };
+  return { ok: true };
+}
+
+// Aulas de períodos encerrados ficam travadas (edição, exclusão e presenças) para preservar o histórico
+function aulaTravada(aula, periodos) {
+  if (!aula || aula.periodo_id == null) return false;
+  const p = periodos.find(x => x.id === aula.periodo_id);
+  return !!p && p.status === 'encerrado';
+}
+
+// Estatísticas sempre derivadas dos registros (nada é armazenado): cada (aluno, aula) conta uma única vez
+function estatisticasPeriodo(periodo, aulas, alunos, presencas) {
+  const aulasP = aulas.filter(a => a.periodo_id === periodo.id);
+  const ids = new Set(aulasP.map(a => a.id));
+  const porAluno = new Map();
+  presencas.forEach(p => {
+    if (!p.presente || !ids.has(p.aula_id)) return;
+    if (!porAluno.has(p.aluno_id)) porAluno.set(p.aluno_id, new Set());
+    porAluno.get(p.aluno_id).add(p.aula_id);
+  });
+  const totalAulas = aulasP.length;
+  const linhas = alunosElegiveis(periodo.turma, alunos).map(aluno => {
+    const n = porAluno.has(aluno.id) ? porAluno.get(aluno.id).size : 0;
+    const percentual = totalAulas > 0 ? Math.round(n / totalAulas * 100) : 0;
+    return { aluno, presencas: n, percentual, baixa: totalAulas > 0 && percentual < LIMIAR_BAIXA_FREQ };
+  });
+  return { totalAulas, aulas: aulasP, linhas };
+}
+
+function ordenarLinhas(linhas, criterio) {
+  const porNome = (a, b) => a.aluno.nome.localeCompare(b.aluno.nome);
+  return [...linhas].sort(criterio === 'nome' ? porNome : (a, b) => (b.presencas - a.presencas) || porNome(a, b));
+}
+// </PERIODOS-LOGIC>
 
 function dbGetAll(store) {
   return new Promise((res, rej) => {
@@ -912,7 +1104,7 @@ function dbDelete(store, id) {
 // ══════════════════════════════════════════
 // STATE
 // ══════════════════════════════════════════
-let alunos = [], aulas = [], presencas = [];
+let alunos = [], aulas = [], presencas = [], periodos = [];
 let currentAlunoId = null;
 let alunoFormId = null;
 
@@ -946,6 +1138,9 @@ function showScreen(name, param) {
   if (name === 'aluno-form') openAlunoForm(param);
   if (name === 'aluno-detail') openAlunoDetail(param);
   if (name === 'aulas') renderAulasCal();
+  if (name === 'periodos') renderPeriodos();
+  if (name === 'periodo-form') openPeriodoForm();
+  if (name === 'periodo-detail') openPeriodoDetail(param);
 }
 
 function goBack() {
@@ -957,6 +1152,8 @@ function goBack() {
   if (prev === 'home') renderDash();
   if (prev === 'alunos') renderAlunos();
   if (prev === 'aluno-detail' && currentAlunoId) openAlunoDetail(currentAlunoId);
+  if (prev === 'periodos') renderPeriodos();
+  if (prev === 'periodo-detail' && currentPeriodoId) renderPeriodoDetail();
 }
 
 // ══════════════════════════════════════════
@@ -1191,7 +1388,7 @@ function renderFreq(a) {
   const {start, end} = getDateRange(freqFilter);
   const aulasFiltered = aulas.filter(au => {
     const d = new Date(au.data + 'T00:00:00');
-    return au.turma === a.turma && d >= start && d <= end;
+    return aulaAplica(au, a.turma) && d >= start && d <= end;
   });
   const total = aulasFiltered.length;
   const aula_ids = new Set(aulasFiltered.map(au => au.id));
@@ -1237,7 +1434,7 @@ function renderPresencaCal() {
   // get aulas for this month and aluno's turma
   const monthAulas = aulas.filter(au => {
     const [y,m] = au.data.split('-').map(Number);
-    return y===year && m-1===month && au.turma===a.turma;
+    return y===year && m-1===month && aulaAplica(au, a.turma);
   });
   const aulasPerDay = {};
   monthAulas.forEach(au => {
@@ -1283,7 +1480,7 @@ function openPresencaDay(dateStr) {
   const clickedDate = new Date(dateStr + 'T00:00:00');
   if (clickedDate > now) return;
 
-  const dayAulas = aulas.filter(au => au.data === dateStr && au.turma === a.turma);
+  const dayAulas = aulas.filter(au => au.data === dateStr && aulaAplica(au, a.turma));
   if (!dayAulas.length) {
     showToast('Nenhuma aula cadastrada nesta data');
     return;
@@ -1305,6 +1502,8 @@ function openPresencaDay(dateStr) {
 }
 
 async function togglePresenca(aulaId, alunoId, el) {
+  const aulaRef = aulas.find(a => a.id === aulaId);
+  if (aulaTravada(aulaRef, periodos)) { showToast('🔒 Aula de período encerrado: presenças não podem ser alteradas'); return; }
   const current = el.classList.contains('on');
   const newVal = !current;
   el.classList.toggle('on', newVal);
@@ -1380,7 +1579,11 @@ function renderChamadaModal(aulaId) {
     rows = turmaAlunos.map(renderRow).join('');
   }
 
+  const travadaBanner = aulaTravada(aula, periodos)
+    ? `<div class="notice" style="margin:12px 16px">🔒 Esta aula pertence a um período encerrado. As presenças estão bloqueadas para preservar o histórico.</div>`
+    : '';
   container.innerHTML = `
+    ${travadaBanner}
     <div class="chamada-bar">
       <div class="chamada-bar-count"><strong>${countPresentes}</strong> de ${turmaAlunos.length} presentes</div>
       <button class="chamada-marcar-todos" onclick="marcarTodosChamada(${aulaId}, ${!todosPresentes})">
@@ -1391,6 +1594,7 @@ function renderChamadaModal(aulaId) {
 }
 
 async function toggleChamada(aulaId, alunoId) {
+  if (aulaTravada(aulas.find(a => a.id === aulaId), periodos)) { showToast('🔒 Aula de período encerrado: presenças não podem ser alteradas'); return; }
   const toggleEl = document.getElementById(`ctoggle_${aulaId}_${alunoId}`);
   const novoValor = !toggleEl.classList.contains('on');
 
@@ -1411,6 +1615,7 @@ async function toggleChamada(aulaId, alunoId) {
 async function marcarTodosChamada(aulaId, marcar) {
   const aula = aulas.find(au => au.id === aulaId);
   if (!aula) return;
+  if (aulaTravada(aula, periodos)) { showToast('🔒 Aula de período encerrado: presenças não podem ser alteradas'); return; }
   const turmaAlunos = aula.turma === 'Mista' ? alunos : alunos.filter(a => a.turma === aula.turma);
   for (const a of turmaAlunos) {
     const existing = presencas.find(p => p.aluno_id === a.id && p.aula_id === aulaId);
@@ -1441,12 +1646,25 @@ function setAulaTurma(t) {
   document.getElementById('aulaTurmaAdulto').classList.toggle('active', t==='Adulto');
   document.getElementById('aulaTurmaKids').classList.toggle('active', t==='Kids');
   document.getElementById('aulaTurmaMista').classList.toggle('active', t==='Mista');
+  refreshAulaPeriodoSelect();
+}
+
+// Só períodos em andamento da mesma turma da aula podem ser escolhidos
+function refreshAulaPeriodoSelect() {
+  const sel = document.getElementById('aulaPeriodo');
+  if (!sel) return;
+  const anterior = sel.value;
+  const opts = periodos.filter(p => p.status === 'andamento' && p.turma === aulaTurma);
+  sel.innerHTML = '<option value="">Nenhum</option>' +
+    opts.map(p => `<option value="${p.id}">${nomePeriodo(p)}</option>`).join('');
+  if (opts.some(p => String(p.id) === anterior)) sel.value = anterior;
 }
 
 function aulasCalPrev() { aulasCalDate.setMonth(aulasCalDate.getMonth()-1); renderAulasCal(); }
 function aulasCalNext() { aulasCalDate.setMonth(aulasCalDate.getMonth()+1); renderAulasCal(); }
 
 function renderAulasCal() {
+  refreshAulaPeriodoSelect();
   const year = aulasCalDate.getFullYear(), month = aulasCalDate.getMonth();
   document.getElementById('aulasCalTitle').textContent =
     new Date(year,month,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -1504,15 +1722,22 @@ function renderAulasForDate(ds) {
     ).length;
     const total = turmaAlunos.length;
     const dotCls = au.turma === 'Kids' ? ' kids' : au.turma === 'Mista' ? ' mista' : '';
+    const per = au.periodo_id != null ? periodos.find(p => p.id === au.periodo_id) : null;
+    const travada = aulaTravada(au, periodos);
+    const perTag = per
+      ? `<div><span class="aula-periodo-tag${travada ? ' locked' : ''}">${travada ? '🔒 ' : ''}${nomePeriodo(per)}</span></div>`
+      : '';
     return `
     <div class="aula-item">
       <div class="aula-dot${dotCls}"></div>
       <div class="aula-info">
         <div class="aula-time">${au.horario}</div>
         <div class="aula-meta">${au.turma} · ${presentes}/${total} presentes</div>
+        ${perTag}
       </div>
       <button class="aula-chamada-btn" onclick="abrirChamada(${au.id})">📋 Chamada</button>
-      <button class="aula-delete" onclick="deleteAula(${au.id})">✕</button>
+      ${travada ? '' : `<button class="aula-edit-btn" onclick="abrirEditarAula(${au.id})">✏️</button>
+      <button class="aula-delete" onclick="deleteAula(${au.id})">✕</button>`}
     </div>`;
   }).join('');
 }
@@ -1520,7 +1745,11 @@ function renderAulasForDate(ds) {
 async function cadastrarAula() {
   if (!aulasSelectedDate) { showToast('Selecione uma data'); return; }
   const horario = document.getElementById('aulaHorario').value;
-  const obj = {data: aulasSelectedDate, horario, turma: aulaTurma};
+  const pid = document.getElementById('aulaPeriodo').value ? Number(document.getElementById('aulaPeriodo').value) : null;
+  const per = pid != null ? periodos.find(p => p.id === pid) : null;
+  const vinculo = validarVinculo(per, {turma: aulaTurma});
+  if (!vinculo.ok) { showToast(vinculo.erro); return; }
+  const obj = {data: aulasSelectedDate, horario, turma: aulaTurma, periodo_id: pid};
   const id = await dbAdd('aulas', obj);
   obj.id = id;
   aulas.push(obj);
@@ -1530,6 +1759,7 @@ async function cadastrarAula() {
 }
 
 async function deleteAula(id) {
+  if (aulaTravada(aulas.find(a => a.id === id), periodos)) { showToast('🔒 Aula de período encerrado não pode ser excluída'); return; }
   if (!confirm('Remover esta aula? As presenças associadas serão mantidas.')) return;
   await dbDelete('aulas', id);
   aulas = aulas.filter(a => a.id !== id);
@@ -1546,6 +1776,193 @@ function toDateStr(d) {
 }
 
 // ══════════════════════════════════════════
+// PERÍODOS AVALIATIVOS — UI
+// ══════════════════════════════════════════
+let currentPeriodoId = null;
+let periodoFormTurma = 'Adulto';
+let periodoOrdem = 'presencas';
+
+function turmaTag(t) { return `<span class="turma-tag turma-${t.toLowerCase()}">${t}</span>`; }
+function statusTag(p) {
+  return `<span class="status-tag ${p.status}">${p.status === 'andamento' ? 'Em andamento' : 'Encerrado'}</span>`;
+}
+
+function renderPeriodos() {
+  const ordenar = (a, b) => b.data_inicio.localeCompare(a.data_inicio);
+  const emAndamento = periodos.filter(p => p.status === 'andamento').sort(ordenar);
+  const encerrados = periodos.filter(p => p.status === 'encerrado').sort(ordenar);
+  const card = p => {
+    const n = aulas.filter(a => a.periodo_id === p.id).length;
+    const datas = p.data_fim ? `${fmtData(p.data_inicio)} → ${fmtData(p.data_fim)}` : `Início ${fmtData(p.data_inicio)}`;
+    return `<div class="periodo-card ${p.status}" onclick="showScreen('periodo-detail', ${p.id})">
+      <div class="periodo-card-top">${turmaTag(p.turma)}${statusTag(p)}</div>
+      <div class="periodo-nome">${nomePeriodo(p)}</div>
+      <div class="periodo-meta">${datas} · ${n} aula${n !== 1 ? 's' : ''}</div>
+    </div>`;
+  };
+  const vazio = msg => `<div class="empty-state" style="padding:16px"><div class="sub">${msg}</div></div>`;
+  document.getElementById('periodosList').innerHTML =
+    `<div class="section-title" style="border-top:none">Em andamento</div>` +
+    (emAndamento.length ? emAndamento.map(card).join('') : vazio('Nenhum período em andamento')) +
+    `<div class="section-title">Encerrados</div>` +
+    (encerrados.length ? encerrados.map(card).join('') : vazio('Nenhum período encerrado'));
+}
+
+function setPeriodoTurma(t) {
+  periodoFormTurma = t;
+  ['Adulto', 'Kids', 'Mista'].forEach(x =>
+    document.getElementById('periodoTurma' + x).classList.toggle('active', x === t));
+}
+function openPeriodoForm() {
+  document.getElementById('periodoInicio').value = toDateStr(new Date());
+  setPeriodoTurma('Adulto');
+}
+
+async function salvarPeriodo() {
+  const dados = { turma: periodoFormTurma, data_inicio: document.getElementById('periodoInicio').value };
+  const v = validarNovoPeriodo(periodos, dados);
+  if (!v.ok) { showToast('⚠️ ' + v.erro); return; }
+  const obj = criarPeriodo(dados, toDateStr(new Date()));
+  obj.id = await dbAdd('periodos', obj);
+  periodos.push(obj);
+  showToast('✓ Período iniciado');
+  goBack();
+}
+
+function openPeriodoDetail(id) {
+  currentPeriodoId = id;
+  periodoOrdem = 'presencas';
+  renderPeriodoDetail();
+}
+
+function setPeriodoOrdem(o) { periodoOrdem = o; renderPeriodoDetail(); }
+
+function renderPeriodoDetail() {
+  const p = periodos.find(x => x.id === currentPeriodoId);
+  if (!p) return;
+  const st = estatisticasPeriodo(p, aulas, alunos, presencas);
+
+  document.getElementById('periodoHeader').innerHTML = `
+    <h2>${nomePeriodo(p)}</h2>
+    <div class="sub" style="margin-top:10px;display:flex;gap:8px;justify-content:center">${turmaTag(p.turma)}${statusTag(p)}</div>`;
+
+  const linhaInfo = (l, v) => `<div class="info-row"><span class="lbl">${l}</span><span class="val">${v}</span></div>`;
+  document.getElementById('periodoResumo').innerHTML =
+    linhaInfo('Data de início', fmtData(p.data_inicio)) +
+    (p.data_fim ? linhaInfo('Data de encerramento', fmtData(p.data_fim)) : '') +
+    linhaInfo('Aulas vinculadas', st.totalAulas) +
+    linhaInfo('Alunos na turma', st.linhas.length);
+
+  document.getElementById('periodoOrdem').innerHTML =
+    [['presencas', 'Mais presenças'], ['nome', 'Nome (A–Z)']].map(([k, l]) =>
+      `<div class="pill${periodoOrdem === k ? ' active' : ''}" onclick="setPeriodoOrdem('${k}')">${l}</div>`).join('');
+
+  const linhas = ordenarLinhas(st.linhas, periodoOrdem);
+  document.getElementById('periodoAlunos').innerHTML = !linhas.length
+    ? `<div class="empty-state" style="padding:20px"><div class="sub">Nenhum aluno cadastrado nesta turma</div></div>`
+    : `<div class="per-head"><span>Aluno</span><span>Presenças</span></div>` +
+      (st.totalAulas === 0
+        ? `<div class="notice" style="margin:12px 16px">Nenhuma aula vinculada ainda. Escolha este período ao cadastrar aulas em <strong>Cadastrar Aula</strong>.</div>` : '') +
+      linhas.map(l => `<div class="per-row">
+        <div class="chamada-belt belt-${l.aluno.faixa_cor}">${(l.aluno.faixa_cor || '').substring(0, 2).toUpperCase()}</div>
+        <div class="chamada-aluno-info">
+          <div class="chamada-aluno-nome">${l.aluno.nome}</div>
+          <div class="chamada-aluno-sub">${BELT_NAME_MAP[l.aluno.faixa_cor] || l.aluno.faixa_cor}${l.aluno.graus ? ` · ${l.aluno.graus}°` : ''} · ${l.aluno.turma}</div>
+        </div>
+        ${l.baixa ? '<span class="student-badge badge-late">Baixa freq.</span>' : ''}
+        <div class="per-count"><div class="per-num${l.baixa ? ' low' : ''}">${l.presencas}</div><div class="per-pct">${l.percentual}%</div></div>
+      </div>`).join('') +
+      (st.totalAulas > 0 ? `<div style="padding:10px 16px;font-size:11px;color:var(--text-muted)">Baixa frequência: menos de ${LIMIAR_BAIXA_FREQ}% das aulas do período.</div>` : '');
+
+  const aulasOrd = [...st.aulas].sort((a, b) => (b.data + b.horario).localeCompare(a.data + a.horario));
+  document.getElementById('periodoAulas').innerHTML = !aulasOrd.length
+    ? `<div class="empty-state" style="padding:16px"><div class="sub">Nenhuma aula vinculada</div></div>`
+    : aulasOrd.map(au => {
+        const pres = st.linhas.filter(l => presencas.some(x => x.aula_id === au.id && x.aluno_id === l.aluno.id && x.presente)).length;
+        return `<div class="aula-item">
+          <div class="aula-dot${au.turma === 'Kids' ? ' kids' : au.turma === 'Mista' ? ' mista' : ''}"></div>
+          <div class="aula-info"><div class="aula-time">${au.horario}</div>
+          <div class="aula-meta">${fmtData(au.data)} · ${pres}/${st.linhas.length} presentes</div></div>
+        </div>`;
+      }).join('');
+
+  const btns = [];
+  if (p.status === 'andamento') {
+    btns.push(`<button class="btn btn-danger" onclick="encerrarPeriodoUI()">Encerrar período</button>`);
+    if (st.totalAulas === 0) btns.push(`<button class="btn btn-secondary" onclick="excluirPeriodo()">Excluir</button>`);
+  }
+  const actions = document.getElementById('periodoActions');
+  actions.style.gridTemplateColumns = btns.length > 1 ? '1fr 1fr' : '1fr';
+  actions.innerHTML = btns.join('');
+  actions.style.display = btns.length ? '' : 'none';
+}
+
+async function encerrarPeriodoUI() {
+  const p = periodos.find(x => x.id === currentPeriodoId);
+  if (!p) return;
+  const n = aulas.filter(a => a.periodo_id === p.id).length;
+  if (!confirm(`Encerrar "${nomePeriodo(p)}"?\n\nO período ficará disponível apenas para consulta e suas ${n} aula(s) não poderão mais ser editadas, excluídas nem ter presenças alteradas.\n\nEsta ação não pode ser desfeita.`)) return;
+  const r = encerrarPeriodo(p, toDateStr(new Date()));
+  if (!r.ok) { showToast('⚠️ ' + r.erro); return; }
+  await dbPut('periodos', r.periodo);
+  periodos = periodos.map(x => x.id === p.id ? r.periodo : x);
+  renderPeriodoDetail();
+  showToast('✓ Período encerrado');
+}
+
+// Períodos com aulas nunca são excluídos (preserva histórico); só os vazios e em andamento
+async function excluirPeriodo() {
+  const p = periodos.find(x => x.id === currentPeriodoId);
+  if (!p) return;
+  if (aulas.some(a => a.periodo_id === p.id) || p.status !== 'andamento') {
+    showToast('⚠️ Períodos com aulas ou encerrados não podem ser excluídos'); return;
+  }
+  if (!confirm(`Excluir "${nomePeriodo(p)}"?`)) return;
+  await dbDelete('periodos', p.id);
+  periodos = periodos.filter(x => x.id !== p.id);
+  showToast('Período excluído');
+  goBack();
+}
+
+// ── Edição de aula (horário e período) ──
+function abrirEditarAula(id) {
+  const au = aulas.find(a => a.id === id);
+  if (!au) return;
+  if (aulaTravada(au, periodos)) { showToast('🔒 Aula de período encerrado não pode ser editada'); return; }
+  const opts = periodos.filter(p => p.status === 'andamento' && p.turma === au.turma);
+  document.getElementById('modalTitle').textContent = `Editar aula · ${au.turma} · ${fmtData(au.data)}`;
+  document.getElementById('modalBody').innerHTML = `<div class="form-body">
+    <div class="form-group"><label>Horário</label><input type="time" id="editAulaHorario" value="${au.horario}"></div>
+    <div class="form-group"><label>Período avaliativo (opcional)</label>
+      <select id="editAulaPeriodo"><option value="">Nenhum</option>${opts.map(p =>
+        `<option value="${p.id}"${au.periodo_id === p.id ? ' selected' : ''}>${nomePeriodo(p)}</option>`).join('')}</select></div>
+    <div style="font-size:12px;color:var(--text-muted)">A turma não pode ser alterada depois do cadastro.</div>
+    <button class="btn btn-primary" onclick="salvarEdicaoAula(${id})">Salvar alterações</button>
+  </div>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function salvarEdicaoAula(id) {
+  const au = aulas.find(a => a.id === id);
+  if (!au) return;
+  if (aulaTravada(au, periodos)) { showToast('🔒 Aula de período encerrado não pode ser editada'); return; }
+  const horario = document.getElementById('editAulaHorario').value;
+  if (!horario) { showToast('⚠️ Informe o horário'); return; }
+  const val = document.getElementById('editAulaPeriodo').value;
+  const pid = val ? Number(val) : null;
+  const per = pid != null ? periodos.find(p => p.id === pid) : null;
+  const v = validarVinculo(per, au);
+  if (!v.ok) { showToast('⚠️ ' + v.erro); return; }
+  au.horario = horario;
+  au.periodo_id = pid;
+  await dbPut('aulas', au);
+  document.getElementById('modalOverlay').classList.remove('open');
+  if (aulasSelectedDate) renderAulasForDate(aulasSelectedDate);
+  showToast('✓ Aula atualizada');
+}
+
+
+// ══════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════
 async function init() {
@@ -1553,10 +1970,16 @@ async function init() {
   alunos = await dbGetAll('alunos');
   aulas = await dbGetAll('aulas');
   presencas = await dbGetAll('presencas');
+  periodos = await dbGetAll('periodos');
   renderDash();
 }
 
 init();
+
+// PWA: registra o service worker (ignorado em file://)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
